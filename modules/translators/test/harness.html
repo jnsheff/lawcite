@@ -11,7 +11,11 @@ async function load(path) {
   const Zotero = { debug() {}, Item: class { constructor(t) { this.itemType = t; this.creators = []; this.tags = []; this.notes = []; this.attachments = []; } complete() { items.push(this); } },
     selectItems: async (o) => { picks.push(Object.keys(o).length); return o; } };
   const doc = async (name) => new DOMParser().parseFromString(await (await fetch('../fixtures/' + name, { cache: 'no-store' })).text(), 'text/html');
-  const requestDocument = async (u) => doc(/westlaw\.com/.test(u) ? 'westlaw-case.html' : u.split('/').pop());
+  const requestDocument = async (u) => {
+    const m = /courtlistener\.com\/docket\/\d+\/(\d+)\/(\d+)\//.exec(u); // an exhibit's page: all the translator reads from it is the PDF link
+    if (m) return new DOMParser().parseFromString('<a href="https://storage.courtlistener.com/recap/gov.uscourts.ilnd.496515/gov.uscourts.ilnd.496515.' + m[1] + '.' + m[2] + '.pdf">Download PDF</a>', 'text/html');
+    return doc(/westlaw\.com/.test(u) ? 'westlaw-case.html' : u.split('/').pop());
+  };
   const Z = { calls: 0, monitorDOMChanges() { this.calls++; } };
   const T = new Function('Zotero', 'ZU', 'requestDocument', 'Z', body + ';return { detectWeb, doWeb, caseName: typeof caseName === "function" ? caseName : null };')(Zotero, ZU, requestDocument, Z);
   return { T, items, picks, doc, Z };
@@ -137,6 +141,28 @@ const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]]));
     eq(FR.T.detectWeb(d, 'https://www.federalregister.gov/documents/search?q=x'), false, 'a search page is not a document');
     eq(FR.T.detectWeb(await FR.doc('other.html'), U), false, 'a page without document details is not a document');
   }
+  // CourtListener court documents
+  {
+    const CL = await load('translators/CourtListener (legal).js'), BASE = 'https://www.courtlistener.com/docket/72365583/';
+    const S = BASE + '37/nippon-life-insurance-company-of-america-v-openai-foundation/', M = BASE + '15/nippon-life-insurance-company-of-america-v-openai-foundation/';
+    const WANT = { itemType: 'case', caseName: 'Reply: Nippon Life Insurance Company of America v. OpenAI Foundation', court: 'N.D. Ill.', docketNumber: '1:26-cv-02448', dateDecided: 'July 17, 2026', url: S,
+      extra: 'mlzsync1:{"extrafields":{"jurisdiction":"@@J@@","filingDate":"July 17, 2026"}}\nDocket Entry: 37\nPages: 26' };
+    const d = await CL.doc('courtlistener-single.html');
+    eq(CL.T.detectWeb(d, S), 'case', 'CourtListener document detect'); await CL.T.doWeb(d, S);
+    const j = /"jurisdiction":"([^"]*)"/.exec(CL.items[0].extra); WANT.extra = WANT.extra.replace('@@J@@', j ? j[1] : '');
+    eq(pick(CL.items[0], Object.keys(WANT)), WANT, 'CourtListener reply item (jurisdiction ' + (j ? j[1] : 'MISSING') + ')');
+    eq(CL.items[0].attachments, [{ title: 'Full Text PDF', mimeType: 'application/pdf', url: 'https://storage.courtlistener.com/recap/gov.uscourts.ilnd.496515/gov.uscourts.ilnd.496515.37.0.pdf' }], 'CourtListener: the paper\'s PDF');
+    { // an entry with exhibits: the paper and the PDFs of its attachments, from each attachment's own page
+      const dm = await CL.doc('courtlistener-multi.html'); await CL.T.doWeb(dm, M); const pm = CL.items.pop();
+      eq([pm.caseName, pm.dateDecided, /\nDocket Entry: 15\nPages: 17$/.test(pm.extra)], ['Memorandum: Nippon Life Insurance Company of America v. OpenAI Foundation', 'May 15, 2026', true], 'CourtListener entry with exhibits: the paper');
+      eq(pm.attachments.map(a => [a.title, a.url.split('/').pop()]), [['Full Text PDF', 'gov.uscourts.ilnd.496515.15.0_1.pdf'], ['Att. 1: Declaration of Joshua Baskin', 'gov.uscourts.ilnd.496515.15.1.pdf'], ['Att. 2: Exhibit A', 'gov.uscourts.ilnd.496515.15.2.pdf'], ['Att. 3: Exhibit B', 'gov.uscourts.ilnd.496515.15.3.pdf'], ['Att. 4: Exhibit C', 'gov.uscourts.ilnd.496515.15.4.pdf']], 'CourtListener entry with exhibits: its PDF and each attachment\'s');
+      // an attachment's own page (the markup of the entry page, reached at .../15/2/): that attachment alone
+      await CL.T.doWeb(dm, BASE + '15/2/nippon-life-insurance-company-of-america-v-openai-foundation/'); const pa = CL.items.pop();
+      eq([pa.caseName, /\nDocket Entry: 15\nAttachment: 2: Exhibit A\n/.test(pa.extra), pa.attachments.length], ['Exhibit A: Nippon Life Insurance Company of America v. OpenAI Foundation', true, 1], 'CourtListener attachment page: that attachment alone');
+    }
+    eq(CL.T.detectWeb(d, BASE + 'nippon-life-insurance-company-of-america-v-openai-foundation/'), false, 'CourtListener: a docket page is not a document');
+    eq(CL.T.detectWeb(await CL.doc('other.html'), S), false, 'CourtListener: a page that is not a document');
+  }
   // Bloomberg Law dockets
   {
     const BB = await load('translators/Bloomberg Law (legal).js'), U = 'https://www.bloomberglaw.com/product/blaw/document/X6RSR9K0SBB8TGPOG903PHAQ7S8?bc=abc';
@@ -151,6 +177,13 @@ const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]]));
       lis[0].innerHTML = '<button> Part 1: 1</button>'; lis[1].innerHTML = '<span> Part 2: Civil Cover Sheet Civil Cover Sheet</span>';
       await BB.T.doWeb(d2, U); const p2 = BB.items.pop();
       eq([p2.caseName, p2.attachments.map(a => a.url), /\nPart: 2: Civil Cover Sheet\n/.test(p2.extra)], ['Civil Cover Sheet: Joshi v. OpenAI Foundation', ['https://www.bloomberglaw.com/product/blaw/document/X6RSR9K0SBB8TGPOG903PHAQ7S8/download?imagename=2'], true], 'Bloomberg Law part 2: its title (the paper and an Extra line) and only its PDF');
+    }
+    { // a single-paper document (no list of parts): the viewer downloads <document address>/download, with no imagename
+      const U2 = 'https://www.bloomberglaw.com/product/blaw/document/X1SINGLEDOC0000000000000001?bc=abc', d4 = await BB.doc('bloomberg-docket-single.html');
+      eq(BB.T.detectWeb(d4, U2), 'case', 'Bloomberg Law single-paper document detect'); await BB.T.doWeb(d4, U2); const p4 = BB.items.pop();
+      eq([p4.caseName, p4.docketNumber, p4.attachments], ['Motion to dismiss plaintiff’s complaint: Nippon Life Insurance Company of America v. OpenAI Foundation', '1:26-cv-02448', [{ title: 'Snapshot', mimeType: 'application/pdf', url: 'https://www.bloomberglaw.com/product/blaw/document/X1SINGLEDOC0000000000000001/download' }]], 'Bloomberg Law single-paper document: its PDF is /download, with no imagename');
+      await BB.T.doWeb(d4, U2 + '&documentName=Order%20One'); const p5 = BB.items.pop();
+      eq(p5.attachments.map(a => a.url), ['https://www.bloomberglaw.com/product/blaw/document/X1SINGLEDOC0000000000000001/download?documentName=Order%20One'], 'and the page\'s documentName is passed on');
     }
     eq(BB.Z.calls > 0, true, 'Bloomberg Law: asks the connector to watch for the page being drawn');
     { // a part whose own first page never spells "OpenAI" in mixed case: the list of parts does

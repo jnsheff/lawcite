@@ -728,6 +728,8 @@ var PermaCC = {
 	removeFromWindow(win) { win.document.querySelector(`[href="${this.FTL}"]`)?.remove(); },
 	addToAllWindows() { for (let win of Zotero.getMainWindows?.() || []) this.addToWindow(win); },
 
+	mirrorFormat() { Zotero.Prefs.set('translators.hicite.permaFormat', this.pref('urlFormat') || 'url-archived'); },
+
 	// ---------------------------------------------------------------- lifecycle
 	async init({ id, version, rootURI, fetch = null, sleep = null }) {
 		this.id = id;
@@ -744,6 +746,14 @@ var PermaCC = {
 
 		// Switching automatic archiving on starts "from now"; switching it off forgets the moment.
 		try { this.autoObserver = Zotero.Prefs.registerObserver?.(this.PREF + 'auto', () => this.noteAutoState()); }
+		catch (e) { Zotero.logError(e); }
+
+		// The hicite export translator cannot read lawcite's preferences (a translator reads only translators.* ones), so the
+		// "How URLs appear" choice is mirrored to translators.hicite.permaFormat, which it does read.
+		try {
+			this.mirrorFormat();
+			this.formatObserver = Zotero.Prefs.registerObserver?.(this.PREF + 'urlFormat', () => this.mirrorFormat());
+		}
 		catch (e) { Zotero.logError(e); }
 
 		// Inside lawcite the one lawcite Settings pane carries this section (lawcite's bootstrap registers it).
@@ -775,6 +785,8 @@ var PermaCC = {
 		this.observerID = null;
 		try { if (this.autoObserver) Zotero.Prefs.unregisterObserver?.(this.autoObserver); } catch (e) { /* closing */ }
 		this.autoObserver = null;
+		try { if (this.formatObserver) Zotero.Prefs.unregisterObserver?.(this.formatObserver); } catch (e) { /* closing */ }
+		this.formatObserver = null;
 		for (let id of this.menuIDs || []) { try { Zotero.MenuManager.unregisterMenu(id); } catch (e) { /* closing */ } }
 		this.menuIDs = [];
 		try { for (let win of Zotero.getMainWindows?.() || []) this.removeFromWindow(win); } catch (e) { /* closing */ }

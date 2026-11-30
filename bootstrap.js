@@ -21,7 +21,7 @@ const LAWCITE_REPLACES = {
 
 const LAWCITE_TRANSLATORS = [
 	'Westlaw (legal).js', 'Lexis+ (legal).js', 'Cornell LII (legal).js',
-	'Federal Register (legal).js', 'Bloomberg Law (legal).js', 'LegiScan (legal).js',
+	'Federal Register (legal).js', 'Bloomberg Law (legal).js', 'CourtListener (legal).js', 'LegiScan (legal).js',
 ];
 
 var lawciteState = { paneID: null, started: false, parts: { phoenix: false, translators: false, hicite: false, permacc: false } };

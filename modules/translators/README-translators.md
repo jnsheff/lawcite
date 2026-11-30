@@ -9,6 +9,7 @@ Zotero web translators (for the Zotero Connector) that save legal sources from W
 | `Lexis+ (legal).js` | `plus.lexis.com`, `advance.lexis.com` | the same |
 | `Federal Register (legal).js` | `www.federalregister.gov` | rules, proposed rules, notices and presidential documents, as statutes filed under `Fed. Reg.` |
 | `Bloomberg Law (legal).js` | `www.bloomberglaw.com` | court papers from a docket (complaints, motions, orders), as cases named for the paper |
+| `CourtListener (legal).js` | `www.courtlistener.com` (RECAP document pages) | court papers from a docket and the PDFs of their attachments, as cases named for the paper |
 | `LegiScan (legal).js` | `legiscan.com` (state bill-text pages) | one version of a state bill's text, as a session law (enrolled or chaptered) or a pending bill |
 
 Cases fill Case Name, Reporter, Volume, First Page, Court, Date Decided, Docket Number (`WL` and `U.S. Dist. LEXIS`

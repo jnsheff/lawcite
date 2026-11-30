@@ -22,6 +22,7 @@
 		"hicite.longLists": "8",
 		"hicite.phoenixMode": "auto",
 		"hicite.phoenix": "off",
+		"hicite.permaFormat": "url-archived",
 		"hicite.bbtFormula": "on"
 	},
 	"lastUpdated": "2026-09-29 18:00:00"
@@ -54,7 +55,7 @@ var SKIP_TYPES = { note: 1, attachment: 1, annotation: 1 };
 // ---------------------------------------------------------------- settings
 
 var DEFAULTS = {
-	shortTitleInline: true, omitRedundantSite: true, includeUrls: true, maxAuthors: '0', titleCase: true, longLists: '8', phoenixMode: 'auto', phoenix: 'off'
+	shortTitleInline: true, omitRedundantSite: true, includeUrls: true, maxAuthors: '0', titleCase: true, longLists: '8', phoenixMode: 'auto', phoenix: 'off', permaFormat: 'url-archived'
 };
 
 function setting(name) {
@@ -544,9 +545,40 @@ Def.prototype.roles = function (item) {
 Def.prototype.inline = function (item) {
 	return this.set('inline', inlineName(item));
 };
+// The Perma.cc archive of an item, if lawcite has recorded one: a "perma-cc: https://perma.cc/XXXX-XXXX" line in Extra (lawcite's own and the
+// spellings people type), a child link attachment to a Perma.cc page, or a Perma.cc link in a child note. Returns the GUID or ''.
+var PERMA_GUID = '([A-Za-z0-9]{4}-[A-Za-z0-9]{4})(?![A-Za-z0-9-])';
+var PERMA_LINE = new RegExp('^\\s*perma[\\s._-]*cc\\s*:\\s*(?:https?://)?(?:www\\.)?perma\\.cc/' + PERMA_GUID, 'i');
+var PERMA_BARE = new RegExp('^\\s*(?:https?://)?(?:www\\.)?perma\\.cc/' + PERMA_GUID + '\\s*$', 'i');
+var PERMA_ANY = new RegExp('(?:https?://)?(?:www\\.)?perma\\.cc/' + PERMA_GUID, 'i');
+function permaGuid(item) {
+	var lines = String(item.extra || '').split(/\r?\n/), m, i;
+	for (i = 0; i < lines.length; i++) {
+		if ((m = PERMA_LINE.exec(lines[i]) || PERMA_BARE.exec(lines[i]))) return m[1];
+	}
+	var atts = item.attachments || [];
+	for (i = 0; i < atts.length; i++) {
+		if ((m = PERMA_ANY.exec(String(atts[i].url || '')))) return m[1];
+	}
+	var notes = item.notes || [];
+	for (i = 0; i < notes.length; i++) {
+		if ((m = PERMA_ANY.exec(String(notes[i].note || notes[i] || '')))) return m[1];
+	}
+	return '';
+}
+
 Def.prototype.url = function (item, always) {
 	// always: a web page is cited by its address whatever the item type (a foreign statute with no code and section is exported as one)
-	if (always ? setting('includeUrls') && pick(item, 'url') : wantUrl(item)) this.raw('url', pick(item, 'url').replace(/%/g, '\\%')); // hicite: escape % only
+	if (always ? setting('includeUrls') && pick(item, 'url') : wantUrl(item)) {
+		// lawcite's Perma.cc option (Settings > lawcite > Perma.cc > How URLs appear) for an item that has an archive:
+		//   url-archived  url={address}, permacc={Perma.cc link}  (hicite prints the archive link after the address)
+		//   perma         url={Perma.cc link}
+		//   url           url={address}
+		var url = pick(item, 'url'), guid = permaGuid(item), mode = setting('permaFormat'), link = guid ? 'https://perma.cc/' + guid : '';
+		if (link && mode === 'perma') url = link;
+		this.raw('url', url.replace(/%/g, '\\%')); // hicite: escape % only
+		if (link && mode !== 'perma' && mode !== 'url') this.raw('permacc', link);
+	}
 	return this;
 };
 // An anonymous reference, as in  in=book: { title={...}, editor={...}, },

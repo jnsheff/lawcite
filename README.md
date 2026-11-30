@@ -5,7 +5,7 @@ One Zotero plugin for legal citation (Zotero 9 and 10), replacing three separate
 | Part | What it does | Was |
 |------|--------------|-----|
 | **phoenix** | Juris-M-style legal item types and fields, CSL-M modules, Juris-M abbreviations and the Bluebook abbreviation rules | citation-phoenix (fork of Michael Risch's plugin) |
-| **translators** | Web translators for Westlaw, Lexis+, Cornell LII, Federal Register, Bloomberg Law dockets and LegiScan bills | zotero-legal-translators |
+| **translators** | Web translators for Westlaw, Lexis+, Cornell LII, Federal Register, Bloomberg Law and CourtListener dockets and LegiScan bills | zotero-legal-translators |
 | **hicite** | Pinned citation keys, hicite export and auto-export, collection and item menus, Settings pane | zotero-hicite |
 | **permacc** | Perma.cc archives for the web URLs in your libraries, shown in citations (new) | |
 
@@ -74,6 +74,8 @@ archive in your citations. Set it up under Settings, then Perma.cc.
   rewritten.
 - **How URLs appear.** Choose `[URL], archived at [Perma.cc URL]` (the default), `[Perma.cc URL]`, or `[URL]`. This
   applies to items that have an archive, in every citation style, because it is applied when the citation is built.
+  The hicite LaTeX export follows the same choice: `[URL], archived at [Perma.cc URL]` gives `url={…}` and hicite's own
+  `permacc={…}` field, `[Perma.cc URL]` gives `url={perma.cc link}`, and `[URL]` gives `url={…}` alone.
 - **Folders.** Archives are filed in Perma.cc folders that mirror your collections: your organization folder (the default; or your personal folder, if you choose it in settings), then `Zotero`, then
   the library's name (shared group libraries get their own), then the collection path. A Perma.cc archive lives in one
   folder, so an item in several collections is filed under its first collection by name; an item in none goes in the

@@ -9,7 +9,7 @@
 	"inRepository": true,
 	"translatorType": 4,
 	"browserSupport": "gcsibv",
-	"lastUpdated": "2026-11-22 16:41:32"
+	"lastUpdated": "2026-11-30 17:11:53"
 }
 
 /*
@@ -380,7 +380,7 @@ function readDocket(doc, url) {
 		filed = MONTH_NAMES[+footer.filed[1] - 1] + ' ' + (+footer.filed[2]) + ', ' + (y < 100 ? 2000 + y : y);
 	}
 	return { plaintiff: party(sides[0], texts), defendant: party(sides.slice(1).join(' v. '), texts), docket: m[2], court: m[3], date: findDate(m[4]), filed: filed, footer: footer, paper: paper, part: part,
-		url: url.replace(/[?#].*$/, '') };
+		url: url.replace(/[?#].*$/, ''), documentName: (/[?&]documentName=([^&#]*)/.exec(url) || [])[1] || '' };
 }
 
 function paperName(d) {
@@ -389,9 +389,11 @@ function paperName(d) {
 	return p === p.toUpperCase() ? p.charAt(0) + p.slice(1).toLowerCase() : p;
 }
 
-// The address of the PDF: the viewer's "Open PDF in New Window" opens <document address>/download?imagename=<part number> (the first part is 1)
+// The address of the PDF, as the viewer's own download code builds it: a single-paper document is <document address>/download (with the page's
+// documentName, if it has one), with no imagename; a multi-part document's parts are <document address>/download?imagename=<part number>.
 function pdfURL(d) {
-	return d.url + '/download?imagename=' + (d.part ? d.part.number : '1');
+	if (d.part) return d.url + '/download?imagename=' + d.part.number;
+	return d.url + '/download' + (d.documentName ? '?documentName=' + d.documentName : '');
 }
 
 // The site is a single-page application: the document is drawn after the page has loaded, and replaced when you move to another document, so ask

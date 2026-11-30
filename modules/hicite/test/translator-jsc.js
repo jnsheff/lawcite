@@ -177,6 +177,23 @@ has(gen({ itemType: 'bill', title: 'A Bill', billNumber: 'H.R. 1', date: '2021-0
 has(gen({ itemType: 'bill', title: 'A Bill', billNumber: 'H.R. 1', session: '116', date: '2021-03-01', extra: 'Citation Key: hr2' }), 'congress={116},', 'the Session field wins');
 has(gen({ itemType: 'bill', title: 'A Bill', billNumber: 'H.R. 1', extra: 'Citation Key: hr3' }), '\\defwebsite{hr3}', 'no way to tell the Congress: a web page');
 
+// lawcite's Perma.cc option for the URL field: an item with an archive recorded (Extra, a link attachment or a note)
+var web = { itemType: 'webpage', title: 'A Blog Post', websiteTitle: 'Lawfare', url: 'https://x.org/a?b=100%', date: '2025-01-28' };
+e = gen(Object.assign({ extra: 'Citation Key: pc1\nperma-cc: https://perma.cc/AB12-CD34' }, web));
+has(e, 'url={https://x.org/a?b=100\\%},', 'default (url-archived): the address'); has(e, 'permacc={https://perma.cc/AB12-CD34},', 'and the archive link, as hicite\'s permacc');
+e = gen(Object.assign({ extra: 'Citation Key: pc2\nperma-cc: https://perma.cc/AB12-CD34' }, web), { permaFormat: 'perma' });
+has(e, 'url={https://perma.cc/AB12-CD34},', 'perma: the archive link is the URL'); hasNot(e, 'x.org', 'perma: the original address is not given'); hasNot(e, 'permacc=', 'perma: no separate archive field');
+e = gen(Object.assign({ extra: 'Citation Key: pc3\nperma-cc: https://perma.cc/AB12-CD34' }, web), { permaFormat: 'url' });
+has(e, 'url={https://x.org/a?b=100\\%},', 'url: the address'); hasNot(e, 'perma', 'url: nothing about the archive');
+e = gen(Object.assign({ extra: 'Citation Key: pc4' }, web), { permaFormat: 'perma' });
+has(e, 'url={https://x.org/a?b=100\\%},', 'an item with no archive keeps its address in every format'); hasNot(e, 'permacc=', 'and has no archive field');
+e = gen(Object.assign({ extra: 'Citation Key: pc5', attachments: [{ title: 'Perma.cc', url: 'https://perma.cc/WXYZ-1234', mimeType: '' }] }, web));
+has(e, 'permacc={https://perma.cc/WXYZ-1234},', 'an archive recorded as a link attachment');
+e = gen(Object.assign({ extra: 'Citation Key: pc6', notes: [{ note: '<p>archived at <a href="https://perma.cc/QRST-5678">link</a></p>' }] }, web));
+has(e, 'permacc={https://perma.cc/QRST-5678},', 'an archive recorded in a note');
+e = gen({ itemType: 'journalArticle', title: 'T', publicationTitle: 'Yale Law Journal', volume: '1', pages: '1-9', date: '2026', url: 'https://x.org/p', extra: 'Citation Key: pc7\nperma-cc: https://perma.cc/AB12-CD34' });
+hasNot(e, 'permacc=', 'a printed article drops its URL, and so its archive link');
+
 // journal articles hicite cannot cite as articles
 e = gen({ itemType: 'journalArticle', title: 'Improving Language Understanding by Generative Pre-Training', creators: [person('Alec', 'Radford')], extra: 'Citation Key: radford' });
 has(e, '\\defwebsite{radford}', 'no publication title: a web page'); has(e, '% hicite: journal article with no publication title', 'with a note');

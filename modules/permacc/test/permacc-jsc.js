@@ -557,6 +557,17 @@ test('menu item: Get Perma.cc Link', function () {
 	});
 });
 
+test('the URL format is mirrored for the hicite export translator', function () {
+	var w = world();
+	w.prefs['lawcite.permacc.urlFormat'] = 'perma';
+	return w.P.init({ id: 'lawcite@zotero.local', version: '9', rootURI: 'jar:x!/permacc/', fetch: w.P.fetch, sleep: w.P.sleep }).then(function () {
+		eq(w.prefs['translators.hicite.permaFormat'], 'perma', 'copied at startup');
+		w.prefs['lawcite.permacc.urlFormat'] = 'url';
+		w.P.mirrorFormat();
+		eq(w.prefs['translators.hicite.permaFormat'], 'url', 'and when the choice changes');
+	});
+});
+
 test('notifier and lifecycle', function () {
 	var w = world();
 	var scheduled = 0;
