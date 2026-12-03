@@ -3,8 +3,8 @@
     "lawcite@zotero.local": {
       "updates": [
         {
-          "version": "0.2.6",
-          "update_link": "https://github.com/jnsheff/lawcite/releases/download/0.2.6/lawcite-0.2.6.xpi",
+          "version": "0.2.7",
+          "update_link": "https://github.com/jnsheff/lawcite/releases/download/0.2.7/lawcite-0.2.7.xpi",
           "applications": {
             "zotero": {
               "strict_min_version": "8.999",
