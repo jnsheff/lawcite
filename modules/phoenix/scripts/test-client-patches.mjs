@@ -3,7 +3,7 @@ import assert from './shim/assert.mjs';
 
 // The methods citation-phoenix wraps in the Zotero client, called the way Zotero 10 calls them, and the field sync.
 globalThis.Zotero = { debug() {}, logError(e) { throw e; } };
-const { Patcher } = await import('../lib/services/patcher.mjs');
+const { Patcher } = await import('./shim/bundle.mjs');
 
 // ---- the info box: removeCreator(index, creatorRow), moveCreator(index, dir, newIndex, skipSave), modifyCreator
 const calls = [];

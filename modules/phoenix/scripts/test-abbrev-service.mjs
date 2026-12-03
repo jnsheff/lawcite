@@ -2,13 +2,10 @@ import './shim/node-env.mjs';
 import assert from './shim/assert.mjs';
 import fs from './shim/fs.mjs';
 import path from './shim/path.mjs';
-import { fileURLToPath, pathToFileURL } from './shim/url.mjs';
+import { fileURLToPath } from './shim/url.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const abbrevServiceURL = pathToFileURL(path.join(rootDir, 'lib', 'services', 'abbrevService.mjs')).href;
-const { AbbrevService } = await import(abbrevServiceURL);
-const patcherURL = pathToFileURL(path.join(rootDir, 'lib', 'services', 'patcher.mjs')).href;
-const { Patcher } = await import(patcherURL);
+const { AbbrevService, Patcher } = await import('./shim/bundle.mjs');
 
 globalThis.Zotero = {
   Prefs: {

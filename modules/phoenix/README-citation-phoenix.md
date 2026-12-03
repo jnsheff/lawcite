@@ -129,7 +129,7 @@ Use `scripts/test-zotero-schema-ui.js` to compare the real Zotero InfoBox DOM
 with `content/schema.json`. This is an in-Zotero integration test, not a Node
 script.
 
-1. Build the extension with `./package-xpi.ps1`.
+1. Build the extension with the repository's `build.py`.
 2. Install the resulting XPI in Zotero and restart Zotero.
 3. Open the library view and make sure the item pane and its Info section are
    visible.
@@ -188,48 +188,10 @@ stopOnFailure: true,
 Delete retained audit items manually after inspection. Their titles begin with
 `[Citation Phoenix UI audit`.
 
-### Prerequisite
+### Build
 
-Install `esbuild` at the path used by the scripts:
-
-- `c:\esbuild\esbuild.exe`
-
-### Bundle Only
-
-Use this to regenerate only the runtime bundle:
-
-```powershell
-./build.ps1
-```
-
-This rebuilds:
-
-- `content/citation-phoenix.js`
-
-### Canonical Build + Package
-
-Use this as the main workflow:
-
-```powershell
-./package-xpi.ps1
-```
-
-What it does:
-
-1. Builds `content/citation-phoenix.js` with esbuild.
-2. Creates a package name from `manifest.json` (`name` + `version`) when available.
-3. Archives plugin files while excluding helper scripts (`.ps1`, `.bat`) and VCS output artifacts.
-4. Produces a final `.xpi` in the project root.
-
-Typical output files:
-
-- `<slug>-<version>.xpi`
-
-Optional custom output base name:
-
-```powershell
-./package-xpi.ps1 -OutputBaseName "my-build-name"
-```
+In lawcite, the repository's `build.py` writes `content/citation-phoenix.js` from `lib/` and packages the
+plugin; see the top-level README. No bundler is needed.
 
 ### Refresh Jurisdiction Assets
 
@@ -288,7 +250,7 @@ The harness checks:
 If script execution is blocked, run with a process-scoped bypass:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass; ./package-xpi.ps1
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass; ./scripts/sync-juris-assets.ps1
 ```
 
 ## Install In Zotero

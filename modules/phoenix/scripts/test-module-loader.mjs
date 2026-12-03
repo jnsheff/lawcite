@@ -2,11 +2,10 @@ import './shim/node-env.mjs';
 import assert from './shim/assert.mjs';
 import fs from './shim/fs.mjs';
 import path from './shim/path.mjs';
-import { fileURLToPath, pathToFileURL } from './shim/url.mjs';
+import { fileURLToPath } from './shim/url.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const moduleLoaderURL = pathToFileURL(path.join(rootDir, 'lib', 'services', 'moduleLoader.mjs')).href;
-const { ModuleLoader } = await import(moduleLoaderURL);
+const { ModuleLoader } = await import('./shim/bundle.mjs');
 
 const indexPath = path.join(rootDir, 'style-modules', 'index.json');
 const index = JSON.parse((await fs.readFile(indexPath, 'utf8')).replace(/^\uFEFF/, ''));

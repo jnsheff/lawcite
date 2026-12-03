@@ -1,6 +1,6 @@
 import './shim/node-env.mjs';
 import assert from './shim/assert.mjs';
-import { PrefsUI } from '../lib/services/prefsUI.mjs';
+import { PrefsUI } from './shim/bundle.mjs';
 
 // The Jurisdictions section's markup is registered by lawcite's own pane; PrefsUI registers a pane only when this part runs alone.
 const registered = [];

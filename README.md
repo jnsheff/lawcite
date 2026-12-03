@@ -110,7 +110,7 @@ bootstrap.js        starts and stops the three parts; refuses to run beside the 
 manifest.json       plugin ID, version, Zotero range
 build.py            builds dist/lawcite-<version>.xpi
 test/               bootstrap tests and run-all.sh
-modules/phoenix/    citation-phoenix (lib/ is bundled by esbuild into content/citation-phoenix.js)
+modules/phoenix/    citation-phoenix (build.py combines lib/ into content/citation-phoenix.js)
 modules/translators/  src/ + build.py -> translators/*.js, tests, fixtures
 modules/hicite/     addon/ (hicite-export.js, translator, Settings pane), tests, tools
 modules/permacc/    addon/ (permacc.js, Settings pane, default prefs), tests, a mock Perma.cc server
@@ -122,15 +122,18 @@ READMEs describe the standalone plugins and may mention their old install steps.
 ## Building
 
 ```sh
-ESBUILD=/path/to/esbuild python3 build.py     # or put esbuild on PATH
+python3 build.py                              # needs only Python 3
 sh test/run-all.sh
 ```
 
-`build.py` assembles the translators, bundles citation-phoenix, generates the
+`build.py` assembles the translators, combines the citation-phoenix sources, generates the
 `locale/<lang>/citation-phoenix.ftl` files, stages the three parts into one tree and writes
-`dist/lawcite-<version>.xpi`, then verifies it. Without esbuild it uses the committed bundle
-and warns. The locale files are required in the xpi: without them Zotero's menu localization fails and
-the item right-click menu does not open.
+`dist/lawcite-<version>.xpi`, then verifies it. The locale files are required in the xpi: without them
+Zotero's menu localization fails and the item right-click menu does not open.
+
+The citation-phoenix script is the files of `modules/phoenix/lib` in one scope, so they may use only
+one-line `import { A, B } from './file.mjs';` and `export` before a declaration, and no top-level name
+may be declared twice. The build stops otherwise.
 
 Tests need only macOS (JavaScriptCore and osascript) and Python 3.
 

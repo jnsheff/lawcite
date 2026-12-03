@@ -8,8 +8,7 @@ globalThis.Zotero = {
   },
 };
 
-const { Patcher } = await import('../lib/services/patcher.mjs');
-const { Jurisdiction } = await import('../lib/services/jurisdiction.mjs');
+const { Patcher, Jurisdiction } = await import('./shim/bundle.mjs');
 
 const item = {
   id: 1,
