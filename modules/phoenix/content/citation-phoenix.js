@@ -2389,6 +2389,7 @@ ${mlzBlock}` : mlzBlock;
       this._containerTitleOriginalByKey.clear();
       this._titleContextByKey.clear();
       this._caseReporterValues.clear();
+      this._seenValues?.clear();
       const sysProto = Zotero?.Cite?.System?.prototype;
       if (sysProto) {
         if (this._orig.retrieveItem) sysProto.retrieveItem = this._orig.retrieveItem;
@@ -2411,6 +2412,7 @@ ${mlzBlock}` : mlzBlock;
         if (this._orig.infoBoxProtoRender) infoBoxProto.render = this._orig.infoBoxProtoRender;
         if (this._orig.infoBoxProtoModifyCreator) infoBoxProto.modifyCreator = this._orig.infoBoxProtoModifyCreator;
         if (this._orig.infoBoxProtoRemoveCreator) infoBoxProto.removeCreator = this._orig.infoBoxProtoRemoveCreator;
+        if (this._orig.infoBoxProtoMoveCreator) infoBoxProto.moveCreator = this._orig.infoBoxProtoMoveCreator;
         if (this._orig.infoBoxProtoShowEditor) infoBoxProto.showEditor = this._orig.infoBoxProtoShowEditor;
         delete infoBoxProto._ibcslmRenderPatched;
       }
@@ -2572,6 +2574,9 @@ ${mlzBlock}` : mlzBlock;
       if (!this._orig.infoBoxProtoRemoveCreator && typeof proto.removeCreator === "function") {
         this._orig.infoBoxProtoRemoveCreator = proto.removeCreator;
       }
+      if (!this._orig.infoBoxProtoMoveCreator && typeof proto.moveCreator === "function") {
+        this._orig.infoBoxProtoMoveCreator = proto.moveCreator;
+      }
       if (!this._orig.infoBoxProtoShowEditor && typeof proto.showEditor === "function") {
         this._orig.infoBoxProtoShowEditor = proto.showEditor;
       }
@@ -2617,7 +2622,7 @@ ${mlzBlock}` : mlzBlock;
         proto._ibcslmRenderPatched = true;
       }
       if (this._orig.infoBoxProtoModifyCreator) {
-        proto.modifyCreator = function(index, fields) {
+        proto.modifyCreator = function(index, fields, ...rest) {
           const nativeCount = this.item?.numCreators?.() || 0;
           const row = self._getCreatorTypeLabel(this, index)?.closest?.(".meta-row") || null;
           const existingExtraPersonType = self._getExtraPersonConfigByIndex(this, index);
@@ -2632,7 +2637,7 @@ ${mlzBlock}` : mlzBlock;
             }
             self._unmarkExtraPersonCreatorRow(row);
             const nativeIndex2 = self._getNativeCreatorIndex(this, index);
-            return self._orig.infoBoxProtoModifyCreator.call(this, Math.min(nativeIndex2, nativeCount), fields);
+            return self._orig.infoBoxProtoModifyCreator.call(this, Math.min(nativeIndex2, nativeCount), fields, ...rest);
           }
           const extraPersonType = requestedExtraPersonType || existingExtraPersonType || self._getExtraPersonConfigByRowCreatorType(row);
           if (extraPersonType) {
@@ -2645,18 +2650,19 @@ ${mlzBlock}` : mlzBlock;
           }
           if (existingExtraPersonType) {
             const nativeIndex2 = self._getNativeCreatorIndex(this, index);
-            return self._orig.infoBoxProtoModifyCreator.call(this, Math.min(nativeIndex2, nativeCount), fields);
+            return self._orig.infoBoxProtoModifyCreator.call(this, Math.min(nativeIndex2, nativeCount), fields, ...rest);
           }
           const nativeIndex = self._getNativeCreatorIndex(this, index);
-          return self._orig.infoBoxProtoModifyCreator.call(this, nativeIndex, fields);
+          return self._orig.infoBoxProtoModifyCreator.call(this, nativeIndex, fields, ...rest);
         };
       }
       if (this._orig.infoBoxProtoRemoveCreator) {
-        proto.removeCreator = async function(index) {
-          const extraPersonType = self._getExtraPersonConfigByIndex(this, index);
+        proto.removeCreator = async function(index, creatorRow, ...rest) {
+          const givenRow = creatorRow?.closest?.(".meta-row") || null;
+          const extraPersonType = self._getExtraPersonConfigByRow(givenRow) || self._getExtraPersonConfigByIndex(this, index);
           if (extraPersonType) {
-            const row = self._getCreatorTypeLabel(this, index)?.closest?.(".meta-row") || null;
-            if (self._consumePendingExtraPersonRemoval(this, index, extraPersonType)) {
+            const row = givenRow || self._getCreatorTypeLabel(this, index)?.closest?.(".meta-row") || null;
+            if (givenRow || self._consumePendingExtraPersonRemoval(this, index, extraPersonType)) {
               self._removeStoredExtraPersonAtIndex(this.item, extraPersonType, self._getExtraPersonStorageIndex(row));
               if (row?.parentNode) row.parentNode.removeChild(row);
               if (this.saveOnEdit) {
@@ -2666,7 +2672,15 @@ ${mlzBlock}` : mlzBlock;
             return;
           }
           const nativeIndex = self._getNativeCreatorIndex(this, index);
-          return self._orig.infoBoxProtoRemoveCreator.call(this, nativeIndex);
+          return self._orig.infoBoxProtoRemoveCreator.call(this, nativeIndex, creatorRow, ...rest);
+        };
+      }
+      if (this._orig.infoBoxProtoMoveCreator) {
+        proto.moveCreator = function(index, dir, newIndex, ...rest) {
+          if (self._getExtraPersonConfigByIndex(this, index)) return void 0;
+          const count = this.item?.numCreators?.() || 0;
+          const target = typeof newIndex === "number" && newIndex > count ? count : newIndex;
+          return self._orig.infoBoxProtoMoveCreator.call(this, index, dir, target, ...rest);
         };
       }
       if (this._orig.infoBoxProtoShowEditor) {
@@ -3179,6 +3193,14 @@ ${mlzBlock}` : mlzBlock;
     }
     _refreshInfoBoxAfterRender(infoBox) {
       if (!infoBox) return;
+      try {
+        this._rememberNativeValues(infoBox.item);
+      } catch (e) {
+        try {
+          Zotero.logError(e);
+        } catch (_) {
+        }
+      }
       infoBox._saveFieldFocus?.();
       try {
         this._ensureExtraPersonMenuItems(infoBox);
@@ -3271,6 +3293,8 @@ ${mlzBlock}` : mlzBlock;
       if (reporter && reporter !== mlzReporter) {
         nextExtra = this.Jurisdiction.updateMLZExtraField?.(nextExtra, "reporter", reporter) ?? nextExtra;
       }
+      const courtCleared = !court && !!mlzCourt && this._wasCleared(item, "court");
+      this._rememberValue(item, "court", rawCourt);
       if (!reporter && mlzReporter && previousReporter == null) {
         item.setField("reporter", mlzReporter);
         changed = true;
@@ -3285,7 +3309,10 @@ ${mlzBlock}` : mlzBlock;
       if (effectiveCourt && effectiveCourt !== mlzCourt) {
         nextExtra = this.Jurisdiction.updateMLZExtraField?.(nextExtra, "court", effectiveCourt) ?? nextExtra;
       }
-      if (!effectiveCourt && mlzCourt) {
+      if (courtCleared) {
+        nextExtra = this.Jurisdiction.updateMLZExtraField?.(nextExtra, "court", "") ?? nextExtra;
+        this._forgetValue(item, "court");
+      } else if (!effectiveCourt && mlzCourt) {
         item.setField("court", mlzCourt);
         changed = true;
       }
@@ -3303,6 +3330,34 @@ ${mlzBlock}` : mlzBlock;
       } catch (e) {
       }
       return true;
+    }
+    // Which fields have been seen holding a value, so that an empty field the user cleared can be told from one that was
+    // never filled (and whose value arrived only in Extra). Only non-empty values are recorded.
+    _rememberValue(item, field, value) {
+      if (!String(value || "").trim()) return;
+      this._seenValues ||= /* @__PURE__ */ new Set();
+      this._seenValues.add(`${item.id}\0${field}`);
+    }
+    _wasCleared(item, field) {
+      return !!this._seenValues?.has(`${item.id}\0${field}`);
+    }
+    _forgetValue(item, field) {
+      this._seenValues?.delete(`${item.id}\0${field}`);
+    }
+    // Run when the info pane draws an item, so a field is on record before the user can empty it.
+    _rememberNativeValues(item) {
+      if (!item || item.deleted || !item.getField) return;
+      const itemTypeName = this._getItemTypeName(item);
+      if (itemTypeName === "case") {
+        this._rememberValue(item, "court", item.getField("court"));
+        const reporter = String(item.getField("reporter") || "").trim();
+        if (reporter) this._caseReporterValues.set(String(item.id), reporter);
+      }
+      for (const definition of this.schemaConfig?.getFieldDefinitionsForItemType?.(itemTypeName) || []) {
+        if (!definition?.field || itemTypeName === "case" && ["reporter", "court", "jurisdiction"].includes(definition.field)) continue;
+        const nativeFieldName = this._resolveNativeFieldName(item.itemTypeID, definition.field, definition.baseField);
+        if (nativeFieldName) this._rememberValue(item, definition.field, item.getField(nativeFieldName));
+      }
     }
     async _syncItemFromFieldsAndMLZ(itemID) {
       const normalizedID = String(itemID);
@@ -3369,9 +3424,15 @@ ${mlzBlock}` : mlzBlock;
             nextExtra = this.Jurisdiction.updateMLZJurisdiction?.(nextExtra, normalizedNative, displayJurisdiction) ?? nextExtra;
           }
           if (nativeFieldName && !normalizedNative && mlzJurisdiction) {
-            item.setField(nativeFieldName, mlzJurisdiction);
-            changed = true;
+            if (this._wasCleared(item, definition.field)) {
+              nextExtra = this.Jurisdiction.updateMLZJurisdiction?.(nextExtra, "", "") ?? nextExtra;
+              this._forgetValue(item, definition.field);
+            } else {
+              item.setField(nativeFieldName, mlzJurisdiction);
+              changed = true;
+            }
           }
+          this._rememberValue(item, definition.field, nativeValue);
           continue;
         }
         const mlzValue = String(mlzFields?.[definition.field] || "").trim();
@@ -3379,9 +3440,15 @@ ${mlzBlock}` : mlzBlock;
           nextExtra = this.Jurisdiction.updateMLZExtraField?.(nextExtra, definition.field, nativeValue) ?? nextExtra;
         }
         if (nativeFieldName && !nativeValue && mlzValue) {
-          item.setField(nativeFieldName, mlzValue);
-          changed = true;
+          if (this._wasCleared(item, definition.field)) {
+            nextExtra = this.Jurisdiction.updateMLZExtraField?.(nextExtra, definition.field, "") ?? nextExtra;
+            this._forgetValue(item, definition.field);
+          } else {
+            item.setField(nativeFieldName, mlzValue);
+            changed = true;
+          }
         }
+        this._rememberValue(item, definition.field, nativeValue);
       }
       if (nextExtra !== extra) {
         item.setField("extra", nextExtra);
@@ -3591,7 +3658,7 @@ ${mlzBlock}` : mlzBlock;
       const self = this;
       itemProto.setCreator = function(index, creator, creatorTypeID, ...rest) {
         const extraPersonType = self._getExtraPersonConfigBySyntheticCreatorType(
-          creatorTypeID ?? creator?.creatorTypeID ?? creator?.creatorType ?? creator?.creatorTypeName
+          (typeof creatorTypeID === "object" ? null : creatorTypeID) ?? creator?.creatorTypeID ?? creator?.creatorType ?? creator?.creatorTypeName
         );
         if (!extraPersonType) {
           return self._orig.itemSetCreator.call(this, index, creator, creatorTypeID, ...rest);
@@ -3611,7 +3678,9 @@ ${mlzBlock}` : mlzBlock;
       };
     }
     _getExtraPersonConfigByIndex(infoBox, rowIndex) {
-      const row = this._getCreatorTypeLabel(infoBox, rowIndex)?.closest?.(".meta-row") || null;
+      return this._getExtraPersonConfigByRow(this._getCreatorTypeLabel(infoBox, rowIndex)?.closest?.(".meta-row") || null);
+    }
+    _getExtraPersonConfigByRow(row) {
       if (!row) return null;
       const rowTypeKey = row.getAttribute?.("data-ibcslm-extra-person-type") || "";
       if (rowTypeKey) return this._extraPersonTypes.find((config) => config.key === rowTypeKey) || null;

@@ -8,7 +8,7 @@ echo "$out" | grep -q '^bootstrap OK' || { echo "  ^^^ FAILED: bootstrap"; fail=
 out=$(python3 test/styles-check.py 2>&1); echo "$out" | tail -4
 echo "$out" | grep -q "^styles OK" || { echo "  ^^^ FAILED: styles"; fail=1; }
 echo "--- modules/phoenix (jsc -m)"
-for t in "test-case-reporter-sync:case reporter sync tests passed" "test-module-loader:module loader regression tests passed" "test-schema-rendering:schema rendering tests passed" "test-abbrev-service:abbreviation regression tests passed" "test-prefs-ui:prefs ui tests passed"; do
+for t in "test-case-reporter-sync:case reporter sync tests passed" "test-module-loader:module loader regression tests passed" "test-schema-rendering:schema rendering tests passed" "test-abbrev-service:abbreviation regression tests passed" "test-prefs-ui:prefs ui tests passed" "test-client-patches:client patch tests passed"; do
   name=${t%%:*}; marker=${t#*:}
   out=$(cd modules/phoenix && "$JSC" -m scripts/$name.mjs 2>&1)
   if echo "$out" | grep -q "$marker"; then echo "ok   $name"; else echo "FAIL $name"; echo "$out" | grep -E "^FAIL|failed|Exception" | head -8; fail=1; fi
