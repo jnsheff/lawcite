@@ -1251,7 +1251,7 @@ function codifiedDefs(item, key, d) {
 // Public Law Number, Publication Date, Code, Series Issue, Pages, Publisher). hicite's own custom type has the table-of-authorities category
 // "other"; toacat puts the act with the statutes.
 //   first cite   Council Directive 90/476, art. 5, 1990 O.J. (L 266) 1 (EC)
-//   Parliament   Directive 2001/18, of the European Parliament and of the Council, 2001 O.J. (L 106) 1 (EU)
+//   Parliament   Directive 2001/18, 2001 O.J. (L 106) 1 (EU)     (a joint act of the Parliament and Council: type and number only)
 //   short cite   Council Directive 90/476, art. 5     (or the Short Title, GDPR, art. 5)
 // The date and long title of the act are left out (rule 21.9 makes them optional); a "hicite-customfull:" line in Extra replaces the text.
 function euField(item, name) { return pick(item, name) || String(legalOf(item).ef[name] || '').trim(); }
@@ -1271,9 +1271,7 @@ function euActDef(item, key) {
 	var type = euField(item, 'regulationType') || 'Regulation', num = euField(item, 'publicLawNumber');
 	var joint = creatorsOf(item, 'contributor').map(function (c) { return euInstitution(c.lastName ? (c.firstName ? c.firstName + ' ' : '') + c.lastName : c.name); }).filter(Boolean);
 	var body = euInstitution(euField(item, 'regulatoryBody'));
-	var designation = joint.length
-		? type + ' ' + num + ', of the ' + joint.join(' and of the ')
-		: (body ? body + ' ' : '') + type + ' ' + num;
+	var designation = (joint.length ? '' : body ? body + ' ' : '') + type + ' ' + num; // a joint act of the Parliament and Council: no institution
 	var pub = euField(item, 'publicationDate'), year = (/\b(\d{4})\b/.exec(pub) || [])[1] || '', page = firstPage(euField(item, 'pages')).replace(/^!/, '');
 	var oj = [year, euField(item, 'code') || 'O.J.'];
 	if (euField(item, 'seriesIssue')) oj.push('(' + euField(item, 'seriesIssue') + ')');

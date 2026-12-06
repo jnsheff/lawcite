@@ -318,7 +318,7 @@ hasNot(gen({ itemType: 'bookSection', title: 'T', bookTitle: 'B', pages: '0', da
 var gdpr = gen({ itemType: 'regulation', title: 'On the Protection of Natural Persons', shortTitle: 'GDPR', regulationType: 'Regulation', publicLawNumber: '2016/679', code: 'O.J.', publicationDate: '2016-05-04', pages: '1–88', seriesIssue: 'L 119', publisher: 'EU',
 	creators: [{ creatorType: 'contributor', lastName: 'European Parliament', fieldMode: 1 }, { creatorType: 'contributor', lastName: 'Council', fieldMode: 1 }], extra: 'jurisdiction: eu.int\nCitation Key: gdpr2016' });
 has(gdpr, '\\defcustom{gdpr2016}{', 'an EU regulation is a custom reference');
-has(gdpr, 'customfull={Regulation 2016/679, of the European Parliament and of the Council,\\ifpin{ \\pin,}{} 2016 O.J. (L 119) 1 (EU)},', 'Parliament act: institutions after the number, OJ cite, community');
+has(gdpr, 'customfull={Regulation 2016/679,\\ifpin{ \\pin,}{} 2016 O.J. (L 119) 1 (EU)},', 'joint act of the Parliament and Council: type and number, OJ cite, community');
 has(gdpr, 'customshort={GDPR\\ifpin{, \\pin}{}},', 'short form uses the short title'); has(gdpr, 'toacat={statute},', 'EU act is listed with the statutes');
 hasNot(gdpr, 'url=', 'no URL in an EU act citation');
 var dir = gen({ itemType: 'regulation', title: 'On unfair terms', regulationType: 'Directive', regulatoryBody: 'Council of the European Union', publicLawNumber: '93/13', code: 'O.J.', publicationDate: '1993-04-21', pages: '29', seriesIssue: 'L 95', publisher: 'EEC', extra: 'jurisdiction: eu.int\nCitation Key: ucta' });
@@ -327,7 +327,7 @@ has(dir, 'customshort={Council Directive 93/13\\ifpin{, \\pin}{}},', 'short form
 var gdprStat = gen({ itemType: 'statute', nameOfAct: 'On the Protection of Natural Persons', shortTitle: 'GDPR', publicLawNumber: '2016/679', code: 'O.J.', pages: '1–88',
 	creators: [{ creatorType: 'contributor', lastName: 'European Parliament', fieldMode: 1 }, { creatorType: 'contributor', lastName: 'Council', fieldMode: 1 }],
 	extra: 'mlzsync1:{"extrafields":{"jurisdiction":"006eu.intEuropean Union|EU","regulationType":"Regulation","publicationDate":"2016-05-04","seriesIssue":"L 119","publisher":"EU"}}\nCitation Key: gdprstat' });
-has(gdprStat, 'customfull={Regulation 2016/679, of the European Parliament and of the Council,\\ifpin{ \\pin,}{} 2016 O.J. (L 119) 1 (EU)},', 'EU act saved as a plain Statute (fields in the phoenix block) exports the same');
+has(gdprStat, 'customfull={Regulation 2016/679,\\ifpin{ \\pin,}{} 2016 O.J. (L 119) 1 (EU)},', 'EU act saved as a plain Statute (fields in the phoenix block) exports the same');
 hasNot(gen({ itemType: 'statute', nameOfAct: 'Clean Air Act', code: 'U.S.C.', section: '7401', extra: 'Citation Key: caa' }), 'defcustom', 'an ordinary statute is not an EU act');
 
 print(errors.length ? 'FAIL\n' + errors.join('\n') : 'translator OK (preprints, containers, names, urls, cases, keys, each setting)');

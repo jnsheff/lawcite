@@ -32,7 +32,8 @@ for an act of the Parliament, `Regulation 2016/679, of the European Parliament a
   (its year is the O.J. year), `seriesIssue` (`L 119`), `publisher` (the legal order: EU, EC, EEC, Euratom) and the jurisdiction. Like Zotero's own EUR-Lex translator, it attaches the PDF and the HTML text in the page's language; pages it
   does not recognize (search results, case law, other languages) are left to that translator.
 - **Styles.** The IndigoBook styles print a regulation's institution, type and number before the Official Journal cite (the
-  `juris-eu.int-IndigoTemp` module does the rest). Not checked in a CSL processor; see the notes in the release.
+  `juris-eu.int-IndigoTemp` module does the rest). As in the hicite export, the act's date and full name, which rule 21.9(a)(ii)
+  makes optional, are not printed. Not checked in a CSL processor; see the notes in the release.
 - **hicite.** hicite has no reference type for EU acts and lawcite does not patch it. The export writes a `\defcustom` with `customfull`,
   `custominline`, `customshort` and `customshortinline`, and `toacat={statute}`, so the act is listed with the statutes in a Table of
   Authorities. The date and long title are left out (the rule makes them optional); the Short Title is the inline and short-form name. A pin

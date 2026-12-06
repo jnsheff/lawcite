@@ -35,22 +35,18 @@
   </locale>
   
   <macro name="juris-pretitle">
-    <!-- Bluebook 21.9(a)(ii): issuing institution, type, number; for Parliament acts
-         "Directive 2001/18, of the European Parliament and of the Council"; the date
-         only with the full name (a title). -->
+    <!-- Bluebook 21.9(a)(ii): issuing institution, type, number; for a joint act of the Parliament and
+         the Council just type and number ("Directive 2001/18"). The date and the full name, which carry the
+         institutions of a joint act, are optional under the rule and are not printed. -->
     <choose>
       <if type="regulation legislation">
         <group delimiter=" of ">
           <choose>
             <if variable="contributor">
-              <group delimiter=", of the ">
-                <group delimiter=" ">
-                  <text variable="genre"/>
-                  <text variable="number"/>
-                </group>
-                <names variable="contributor">
-                  <name delimiter=" and of the "/>
-                </names>
+              <!-- a joint act (Parliament and Council): the institutions belong to the full name, which is not printed -->
+              <group delimiter=" ">
+                <text variable="genre"/>
+                <text variable="number"/>
               </group>
             </if>
             <else>
@@ -64,11 +60,6 @@
               </group>
             </else>
           </choose>
-          <choose>
-            <if variable="title">
-              <date variable="issued" form="text" date-parts="year-month-day"/>
-            </if>
-          </choose>
         </group>
       </if>
     </choose>
@@ -76,9 +67,13 @@
   
   <macro name="juris-title">
     <choose>
-      <if match="any" type="legal_case regulation legislation hearing report">
-        <text variable="title"/>
+      <if type="regulation legislation">
+        <!-- Bluebook 21.9(a)(ii): the full name of an act (and its date) may be added; the citation does not need it -->
+        <text value=""/>
       </if>
+      <else-if match="any" type="legal_case hearing report">
+        <text variable="title"/>
+      </else-if>
     </choose>
   </macro>
 
