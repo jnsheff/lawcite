@@ -341,4 +341,16 @@ assert.deepEqual(
   'custom row mutation uses Zotero native focus preservation synchronously',
 );
 
+// An EU act is a Statute whose Regulation Type, Regulatory Body, Series Issue and Publisher live in the Extra block: each must
+// reach the style as a CSL variable (genre, authority, issue, publisher), or the citation loses its type, institution,
+// series and issue, or its (EU) parenthetical.
+{
+  const schema = JSON.parse(read('content/schema.json')); // jsc's read(); the tests run from modules/phoenix
+  const sources = (cslVar) => schema.CSL_FIELDS[cslVar] || [];
+  for (const [field, cslVar] of [['regulationType', 'genre'], ['regulatoryBody', 'authority'], ['seriesIssue', 'issue'], ['publisher', 'publisher']]) {
+    assert.ok(schema.FIELDS.statute.some((d) => d.field === field), `Statute has the ${field} field`);
+    assert.ok(sources(cslVar).includes(field), `${field} is a source of CSL ${cslVar}`);
+  }
+}
+
 console.log('schema rendering tests passed');
