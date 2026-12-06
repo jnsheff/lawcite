@@ -39,7 +39,7 @@
          "Directive 2001/18, of the European Parliament and of the Council"; the date
          only with the full name (a title). -->
     <choose>
-      <if type="regulation">
+      <if type="regulation legislation">
         <group delimiter=" of ">
           <choose>
             <if variable="contributor">
@@ -92,7 +92,7 @@
           <number variable="page"/>
         </group>
       </if>
-      <else-if type="regulation">
+      <else-if type="regulation legislation">
         <!-- Bluebook 21.9(a)(i): "art. 5, 1990 O.J. (L 266) 1, 2" -->
         <group delimiter=", ">
           <choose>
@@ -160,7 +160,7 @@
 
   <macro name="juris-tail">
     <choose>
-      <if type="regulation">
+      <if type="regulation legislation">
         <choose>
           <if match="none" variable="genre">
             <date variable="issued" form="text" date-parts="year-month-day" prefix="(" suffix=")"/>
@@ -187,7 +187,7 @@
   <macro name="juris-pretitle-short">
     <!-- short form: the designation, unless a short title is given -->
     <choose>
-      <if type="regulation">
+      <if type="regulation legislation">
         <choose>
           <if variable="title-short"/>
           <else>
@@ -214,7 +214,7 @@
   </macro>
   <macro name="juris-title-short">
     <choose>
-      <if type="regulation">
+      <if type="regulation legislation">
         <text variable="title-short"/>
       </if>
       <else-if match="any" type="legal_case legislation hearing report">
@@ -233,7 +233,7 @@
 
   <macro name="juris-locator">
     <choose>
-      <if type="regulation" position="first">
+      <if type="regulation legislation" position="first">
         <!-- first cites: the pin is printed by juris-main (article before, page after the O.J. cite) -->
         <text value=""/>
       </if>

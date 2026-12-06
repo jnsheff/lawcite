@@ -11,7 +11,7 @@
     </author>
     <category citation-format="note"/>
     <category field="law"/>
-    <updated>2026-11-24T12:00:00+00:00</updated>
+    <updated>2026-12-06T18:00:00+00:00</updated>
     <rights license="http://creativecommons.org/licenses/by-sa/4.0/">This work is licensed under a Creative Commons Attribution-ShareAlike 4.0 License</rights>
   </info>
   <locale>
@@ -226,7 +226,7 @@
           <group delimiter=" ">
             <group delimiter=", ">
               <choose>
-                <if type="hearing report">
+                <if type="hearing report regulation legislation">
                   <text macro="juris-pretitle"/>
                 </if>
               </choose>

@@ -24,7 +24,6 @@
       "zotero": "book",
       "csl": "book"
     }
-    
   },
   "CREATORS": {
     "bill": [
@@ -322,6 +321,15 @@
       },
       {
         "field": "publisher"
+      },
+      {
+        "field": "regulatoryBody"
+      },
+      {
+        "field": "regulationType"
+      },
+      {
+        "field": "seriesIssue"
       }
     ],
     "videoRecording": [
@@ -369,8 +377,8 @@
         "field": "jurisdiction"
       },
       {
-          "field": "regulatoryBody",
-          "baseField": "authority"
+        "field": "regulatoryBody",
+        "baseField": "authority"
       },
       {
         "field": "regulationType",
@@ -1234,9 +1242,12 @@
       "gazetteFlag",
       "abstractNote",
       "jurisdiction",
+      "regulatoryBody",
+      "regulationType",
       "code",
       "codeNumber",
       "pages",
+      "seriesIssue",
       "dateEnacted",
       "dateAmended",
       "originalDate",
@@ -1433,7 +1444,8 @@
       "regulationType"
     ],
     "authority": [
-      "institution"
+      "institution",
+      "regulatoryBody"
     ],
     "number": [
       "number",
@@ -1456,8 +1468,8 @@
       "committee"
     ],
     "publication-number": [
-        "publicationNumber",
-        "documentNumber"
+      "publicationNumber",
+      "documentNumber"
     ],
     "event-title": [
       "resolutionLabel",

@@ -70,7 +70,7 @@ Promise.resolve().then(function () {
 		eq([pane.pluginID, pane.id, pane.label, pane.src, pane.image], ['lawcite@zotero.local', 'lawcite-prefpane', 'lawcite', X + 'pane/preferences.xhtml', X + 'icon.svg'], 'the pane is the one "lawcite" sidebar item');
 		eq(pane.scripts, [X + 'permacc/preferences.js', X + 'hicite/preferences.js', X + 'content/prefs-abbrev.js', X + 'pane/preferences.js'], 'every section script is loaded, the coordinator last');
 		eq(pane.stylesheets, [X + 'pane/preferences.css', X + 'content/prefs-abbrev.css'], 'pane and Jurisdictions stylesheets');
-		eq(Object.keys(s.written).length, 7, 'seven translators installed');
+		eq(Object.keys(s.written).length, 8, 'eight translators installed');
 		eq(s.written['/tz/Westlaw (legal).js'], '// jar:file:///x.xpi!/translators/Westlaw%20(legal).js', 'translator read from translators/');
 		eq(s.reinits(), 1, 'translators reloaded once');
 		eq(s.Zotero.Lawcite.version, '9.9.9', 'Zotero.Lawcite published');
@@ -108,7 +108,7 @@ Promise.resolve().then(function () {
 	var s = scenario({ hiciteFails: true });
 	return s.api.startup(base, 1).then(function () {
 		eq(s.log.indexOf('phoenix.activate:jar:file:///x.xpi!/') >= 0, true, 'phoenix still started');
-		eq(Object.keys(s.written).length, 7, 'translators still installed');
+		eq(Object.keys(s.written).length, 8, 'translators still installed');
 		eq(s.log.indexOf('logError') >= 0, true, 'failure is logged');
 		eq(s.log.indexOf('permacc.init:jar:file:///x.xpi!/permacc/') >= 0, true, 'a part after the failing one still starts');
 		errors = errors.filter(function (e) { return e !== 'logError: boom'; }); // expected
@@ -133,7 +133,7 @@ Promise.resolve().then(function () {
 	return Promise.all([s.api.uninstall({}, 7), s.api.uninstall({}, 8), s.api.uninstall({})]).then(function () {
 		eq(s.removed, [], 'upgrade / downgrade / unknown reason delete nothing');
 		return s.api.uninstall({}, 6).then(function () {
-			eq(s.removed.length, 8, 'real uninstall removes the seven translators and hicite.js');
+			eq(s.removed.length, 9, 'real uninstall removes the eight translators and hicite.js');
 			eq(s.removed.indexOf('/tz/hicite.js') >= 0, true, 'hicite.js removed');
 			eq(s.reinits(), 1, 'translators reloaded after real uninstall');
 		});

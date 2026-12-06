@@ -233,7 +233,7 @@ href="http://juris-m.github.io/styles/jm-indigobook" rel="self"/>
           <group delimiter=" ">
             <group delimiter=", ">
               <choose>
-                <if type="hearing report legal_case regulation">
+                <if type="hearing report legal_case regulation legislation">
                   <text macro="juris-pretitle"/>
                 </if>
               </choose>

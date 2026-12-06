@@ -197,6 +197,20 @@ const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]]));
     const r = await fetch('../test pages/' + encodeURIComponent('JOSHI v OPENAI FOUNDATION et al, Docket No. 4_26-cv-00222 (N.D. Fla. May 10, 2026), Court Docket.html'), { cache: 'no-store' });
     if (r.ok) { const rd = new DOMParser().parseFromString(await r.text(), 'text/html'); eq(BB.T.detectWeb(rd, U), 'case', 'real Bloomberg Law page detect'); await BB.T.doWeb(rd, U); eq(pick(BB.items[1], Object.keys(WANT)), WANT, 'real Bloomberg Law page item'); eq(BB.items[1].attachments.map(a => a.url), ['https://www.bloomberglaw.com/product/blaw/document/X6RSR9K0SBB8TGPOG903PHAQ7S8/download?imagename=1'], 'real Bloomberg Law page: the PDF'); }
   }
+  // EUR-Lex
+  {
+    const EL = await load('translators/EUR-Lex (legal).js');
+    const run = async (file, url) => { const d = await EL.doc(file); const k = EL.T.detectWeb(d, url); await EL.T.doWeb(d, url); return [k, EL.items.pop()]; };
+    let [k, g] = await run('eurlex-gdpr-2016.html', 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32016R0679');
+    eq(k, 'statute', 'EUR-Lex GDPR detect');
+    eq(pick(g, ['itemType', 'publicLawNumber', 'code', 'dateEnacted', 'pages', 'shortTitle', 'libraryCatalog']), { itemType: 'statute', publicLawNumber: '2016/679', code: 'O.J.', dateEnacted: '2016-04-27', pages: '1–88', shortTitle: 'General Data Protection Regulation', libraryCatalog: 'EUR-Lex' }, 'EUR-Lex GDPR: Statute fields');
+    const gx = JSON.parse(g.extra.split('\n')[0].slice('mlzsync1:'.length));
+    eq(gx, { extrafields: { jurisdiction: '006eu.intEuropean Union|EU', regulationType: 'Regulation', publicationDate: '2016-05-04', seriesIssue: 'L 119', publisher: 'EU' } }, 'EUR-Lex GDPR: phoenix block (a plain Statute, no regulation marker)');
+    eq(g.creators.map(c => c.lastName + '/' + c.creatorType), ['European Parliament/contributor', 'Council/contributor'], 'EUR-Lex GDPR: joint institutions');
+    [k, g] = await run('eurlex-directive-1993-synthetic.html', 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31993L0013');
+    eq(JSON.parse(g.extra.split('\n')[0].slice(9)).extrafields.regulatoryBody, 'Council', 'EUR-Lex single-institution act: the institution is the regulatory body');
+    eq(g.creators.length, 0, 'EUR-Lex single-institution act: no contributors');
+  }
   // LegiScan
   {
     const LS = await load('translators/LegiScan (legal).js'), base = 'https://legiscan.com/';

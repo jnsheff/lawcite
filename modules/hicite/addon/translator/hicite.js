@@ -623,7 +623,7 @@ function container(item, titleFields, opts) {
 // The hicite Export plugin stores those in the Extra field, one "hicite-<param>: value" per line;
 // "hicite-doctype: govdoc" (on a Zotero Document) picks one of the types Zotero lacks. See
 // hicite-types.json in the plugin for the catalog.
-var RAW_PARAMS = { citation: 1, 'in': 1, prior: 1, subsequent: 1 }; // hicite syntax, not TeX-escaped
+var RAW_PARAMS = { citation: 1, 'in': 1, prior: 1, subsequent: 1, customfull: 1, custominline: 1, customshort: 1, customshortinline: 1, customsupra: 1 }; // hicite syntax, not TeX-escaped
 var FLAG_PARAMS = { slip: 1, inlinedefendant: 1, enbanc: 1, mem: 1, percuriam: 1, useissue: 1, forthcoming: 1 };
 
 function extraParams(item) {
@@ -1245,9 +1245,55 @@ function codifiedDefs(item, key, d) {
 	return out;
 }
 
+// ------------------------------------------- acts of the European Union (Bluebook 21.9)
+// hicite has no reference type for a regulation or directive of the EU, and this export does not patch hicite: an act is a \defcustom whose
+// text is built here from the fields the EUR-Lex translator fills (Regulation Type, Regulatory Body or the two "contributor" institutions,
+// Public Law Number, Publication Date, Code, Series Issue, Pages, Publisher). hicite's own custom type has the table-of-authorities category
+// "other"; toacat puts the act with the statutes.
+//   first cite   Council Directive 90/476, art. 5, 1990 O.J. (L 266) 1 (EC)
+//   Parliament   Directive 2001/18, of the European Parliament and of the Council, 2001 O.J. (L 106) 1 (EU)
+//   short cite   Council Directive 90/476, art. 5     (or the Short Title, GDPR, art. 5)
+// The date and long title of the act are left out (rule 21.9 makes them optional); a "hicite-customfull:" line in Extra replaces the text.
+function euField(item, name) { return pick(item, name) || String(legalOf(item).ef[name] || '').trim(); }
+function isEUAct(item) {
+	if (item.itemType !== 'regulation' && item.itemType !== 'statute') return false;
+	var lo = legalOf(item), extra = String(item.extra || '');
+	if (/^eu(?:$|[.:~-])/i.test(lo.key) || /^\s*jurisdiction\s*:\s*eu(?:$|[.:~\s-])/im.test(extra)) return !!euField(item, 'publicLawNumber');
+	return /^(?:O\.?J\.?|J\.?O\.?)(?:\s+Spec\.?.*)?$/i.test(euField(item, 'code')) && !!euField(item, 'publicLawNumber') && !!euField(item, 'regulationType');
+}
+function euInstitution(name) { // "European Commission", "Council of the European Union" -> as the Bluebook gives them
+	var n = String(name || '').replace(/^the\s+/i, '').trim();
+	if (/^council\b/i.test(n)) return 'Council';
+	if (/^(?:european\s+)?commission\b/i.test(n)) return 'Commission';
+	return n;
+}
+function euActDef(item, key) {
+	var type = euField(item, 'regulationType') || 'Regulation', num = euField(item, 'publicLawNumber');
+	var joint = creatorsOf(item, 'contributor').map(function (c) { return euInstitution(c.lastName ? (c.firstName ? c.firstName + ' ' : '') + c.lastName : c.name); }).filter(Boolean);
+	var body = euInstitution(euField(item, 'regulatoryBody'));
+	var designation = joint.length
+		? type + ' ' + num + ', of the ' + joint.join(' and of the ')
+		: (body ? body + ' ' : '') + type + ' ' + num;
+	var pub = euField(item, 'publicationDate'), year = (/\b(\d{4})\b/.exec(pub) || [])[1] || '', page = firstPage(euField(item, 'pages')).replace(/^!/, '');
+	var oj = [year, euField(item, 'code') || 'O.J.'];
+	if (euField(item, 'seriesIssue')) oj.push('(' + euField(item, 'seriesIssue') + ')');
+	if (page) oj.push(page);
+	var place = euField(item, 'publisher');
+	var cite = (year ? oj.join(' ') : '') + (place ? (year ? ' ' : '') + '(' + place + ')' : '');
+	var short = inlineName(item);
+	var d = new Def('custom', key);
+	d.raw('customfull', cite ? tex(designation) + ',\\ifpin{ \\pin,}{} ' + tex(cite) : tex(designation) + '\\ifpin{, \\pin}{}')
+		.raw('custominline', tex(short || designation))
+		.raw('customshort', tex(short || designation) + '\\ifpin{, \\pin}{}')
+		.raw('customshortinline', tex(short || designation))
+		.raw('toacat', 'statute');
+	return d;
+}
+
 function emit(item, key) {
 	var t = item.itemType, dt = docType(item), d;
 	if (t === 'document' && dt && (d = emitVirtual(item, key, dt))) return [d];
+	if (!dt && isEUAct(item)) return [withExtras(item, euActDef(item, key))];
 
 	// A session law: marked in Extra, or filed under "Stat." (or "Statutes at Large") with a public law number (what the Westlaw and Lexis web
 	// translators save: volume in the code number, first page in the section). Without a public law number (acts before 1957) hicite's statsess

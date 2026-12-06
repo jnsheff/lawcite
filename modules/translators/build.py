@@ -36,6 +36,7 @@ T = {
   'Bloomberg': dict(translatorID='5e7a2c91-3b64-4d08-a1f7-8c0e6d2b9a43', label='Bloomberg Law (legal)', target=r'^https?://(?:www\.)?bloomberglaw\.com/product/blaw/document/', src='bloomberg.js'),
   'CourtListener': dict(translatorID='880fe791-15b4-4221-87be-62391d5ec609', label='CourtListener (legal)', target=r'^https?://(?:www\.)?courtlistener\.com/docket/\d+/\d+/', src='courtlistener.js'),
   'LegiScan': dict(translatorID='c71e9a52-6d3b-4f08-b5a4-1e83f20d7c96', label='LegiScan (legal)', target=r'^https?://(?:www\.)?legiscan\.com/[A-Z]{2}/text/', src='legiscan.js'),
+  'EURLex': dict(translatorID='70de6bb6-a128-48fb-8038-efcb181276b6', label='EUR-Lex (legal)', target=r'^https?://eur-lex\.europa\.eu/(legal-content/[A-Za-z-]+/(TXT|ALL|AUTO)(/HTML)?/|eli/)', src='eurlex.js'),
   'Lexis': dict(translatorID='4a07416a-1dde-4a8e-b9a1-7aa69007af19', label='Lexis+ (legal)', target=r'^https?://(?:plus|advance)\.lexis\.com/', src='lexis.js'),
 }
 

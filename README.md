@@ -21,6 +21,23 @@ shows a message naming them. Disable or remove them under Tools > Plugins, then 
 Your data is untouched: the legal fields, `Extra` data, citation keys and auto-export jobs are stored
 in the library and in the same preferences the standalone plugins used.
 
+## European Union legislation
+
+A regulation, directive or decision of the EU is cited under Bluebook rule 21.9: `Council Directive 90/476, art. 5, 1990 O.J. (L 266) 1 (EC)`;
+for an act of the Parliament, `Regulation 2016/679, of the European Parliament and of the Council, 2016 O.J. (L 119) 1 (EU)`.
+
+- **Saving.** The *EUR-Lex (legal)* translator saves an act from a `eur-lex.europa.eu` text or ELI page as an ordinary phoenix Statute: Name of Act (title case), Short Title (a trailing parenthetical such as "(General Data Protection Regulation)"),
+  Public Law Number (the bare number, `2016/679`), Date Enacted, Code (`O.J.`), Pages, one "contributor" creator per institution of a joint
+  act, and in Extra the phoenix fields that Statute adds (`Regulation Type`, `Regulatory Body`, `Series Issue`): `regulationType`, `regulatoryBody` (a single-institution act), `publicationDate`
+  (its year is the O.J. year), `seriesIssue` (`L 119`), `publisher` (the legal order: EU, EC, EEC, Euratom) and the jurisdiction.
+- **Styles.** The IndigoBook styles print a regulation's institution, type and number before the Official Journal cite (the
+  `juris-eu.int-IndigoTemp` module does the rest). Not checked in a CSL processor; see the notes in the release.
+- **hicite.** hicite has no reference type for EU acts and lawcite does not patch it. The export writes a `\defcustom` with `customfull`,
+  `custominline`, `customshort` and `customshortinline`, and `toacat={statute}`, so the act is listed with the statutes in a Table of
+  Authorities. The date and long title are left out (the rule makes them optional); the Short Title is the inline and short-form name. A pin
+  cite goes before the Official Journal cite (`\sentence{gdpr2016 at article 5}`). To change the text of one act, put `hicite-customfull:` (or
+  `hicite-customshort:` ...) in its Extra field; it is TeX.
+
 ## Styles
 
 lawcite installs its own CSL styles into Zotero at startup, next to the Juris-M styles from citation-phoenix:
