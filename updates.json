@@ -21,6 +21,16 @@
               "strict_max_version": "10.*"
             }
           }
+        },
+        {
+          "version": "0.2.9",
+          "update_link": "https://github.com/jnsheff/lawcite/releases/download/0.2.9/lawcite-0.2.9.xpi",
+          "applications": {
+            "zotero": {
+              "strict_min_version": "8.999",
+              "strict_max_version": "10.*"
+            }
+          }
         }
       ]
     }

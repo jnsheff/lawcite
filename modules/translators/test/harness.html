@@ -207,6 +207,8 @@ const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]]));
     const gx = JSON.parse(g.extra.split('\n')[0].slice('mlzsync1:'.length));
     eq(gx, { extrafields: { jurisdiction: '006eu.intEuropean Union|EU', regulationType: 'Regulation', publicationDate: '2016-05-04', seriesIssue: 'L 119', publisher: 'EU' } }, 'EUR-Lex GDPR: phoenix block (a plain Statute, no regulation marker)');
     eq(g.creators.map(c => c.lastName + '/' + c.creatorType), ['European Parliament/contributor', 'Council/contributor'], 'EUR-Lex GDPR: joint institutions');
+    eq(g.attachments.map(a => a.url || 'snapshot'), ['https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX:32016R0679', 'snapshot'], 'EUR-Lex GDPR: the PDF and the HTML text, as the stock translator saves them');
+    eq(g.attachments.map(a => a.title), ['EUR-Lex PDF (EN)', 'EUR-Lex HTML (EN)'], 'EUR-Lex GDPR: attachment titles');
     [k, g] = await run('eurlex-directive-1993-synthetic.html', 'https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:31993L0013');
     eq(JSON.parse(g.extra.split('\n')[0].slice(9)).extrafields.regulatoryBody, 'Council', 'EUR-Lex single-institution act: the institution is the regulatory body');
     eq(g.creators.length, 0, 'EUR-Lex single-institution act: no contributors');

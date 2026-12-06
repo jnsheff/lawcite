@@ -180,6 +180,10 @@ function scrape(doc, url) {
 	var eli = '';
 	var a = doc.querySelector('a[href*="data.europa.eu/eli/"]');
 	if (a) eli = a.getAttribute('href').replace(/^http:/, 'https:');
+	if (!eli) {
+		var about = doc.querySelector('meta[typeOf="eli:LegalResource"]');
+		if (about && /\/eli\//.test(about.getAttribute('about') || '')) eli = about.getAttribute('about');
+	}
 	var number = bareNumber(des.number);
 	var order = legalOrder(des.number, adopted);
 	var joint = /Parliament/.test(des.institution);
@@ -208,7 +212,10 @@ function scrape(doc, url) {
 	if (celex) extra.push('CELEX: ' + celex);
 	item.extra = extra.join('\n');
 	item.libraryCatalog = 'EUR-Lex';
-	item.attachments.push({ title: 'EUR-Lex page', document: doc });
+	// the attachments of Zotero's own EUR-Lex translator: the PDF and the HTML text, in the language of the page
+	var lang = ((doc.documentElement && doc.documentElement.lang) || item.language || 'en').slice(0, 2).toUpperCase();
+	if (celex) item.attachments.push({ url: 'https://eur-lex.europa.eu/legal-content/' + lang + '/TXT/PDF/?uri=CELEX:' + celex, title: 'EUR-Lex PDF (' + lang + ')', mimeType: 'application/pdf' });
+	item.attachments.push({ title: 'EUR-Lex HTML (' + lang + ')', document: doc });
 	return item;
 }
 

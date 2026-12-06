@@ -29,7 +29,8 @@ for an act of the Parliament, `Regulation 2016/679, of the European Parliament a
 - **Saving.** The *EUR-Lex (legal)* translator saves an act from a `eur-lex.europa.eu` text or ELI page as an ordinary phoenix Statute: Name of Act (title case), Short Title (a trailing parenthetical such as "(General Data Protection Regulation)"),
   Public Law Number (the bare number, `2016/679`), Date Enacted, Code (`O.J.`), Pages, one "contributor" creator per institution of a joint
   act, and in Extra the phoenix fields that Statute adds (`Regulation Type`, `Regulatory Body`, `Series Issue`): `regulationType`, `regulatoryBody` (a single-institution act), `publicationDate`
-  (its year is the O.J. year), `seriesIssue` (`L 119`), `publisher` (the legal order: EU, EC, EEC, Euratom) and the jurisdiction.
+  (its year is the O.J. year), `seriesIssue` (`L 119`), `publisher` (the legal order: EU, EC, EEC, Euratom) and the jurisdiction. Like Zotero's own EUR-Lex translator, it attaches the PDF and the HTML text in the page's language; pages it
+  does not recognize (search results, case law, other languages) are left to that translator.
 - **Styles.** The IndigoBook styles print a regulation's institution, type and number before the Official Journal cite (the
   `juris-eu.int-IndigoTemp` module does the rest). Not checked in a CSL processor; see the notes in the release.
 - **hicite.** hicite has no reference type for EU acts and lawcite does not patch it. The export writes a `\defcustom` with `customfull`,
