@@ -9,7 +9,7 @@
 	"inRepository": true,
 	"translatorType": 4,
 	"browserSupport": "gcsibv",
-	"lastUpdated": "2026-10-29 18:15:15"
+	"lastUpdated": "2026-12-08 20:52:20"
 }
 
 /*
@@ -107,6 +107,7 @@ function addSnapshot(item, doc) {
 //   * an enrolled or chaptered version is the enacted law: Name of Act = the bill title, Code = the state's session-law reporter
 //     ("Cal. Stat."), Code Number = the year, Public Law Number = "ch. 291" (or the bill, "S.B. 24-024", when the page gives no chapter),
 //     Date Enacted = the date the governor approved it. The bill's status is not recorded: it is law.
+//     New York does not label a version as enacted: there, the last version of a bill whose status is "SIGNED CHAP.96" is the law.
 //   * any other version (introduced, amended, engrossed ...) is a pending bill: Public Law Number = the bill ("S.B. 1106"), Date Enacted =
 //     the date of this version, and the status in Extra, with the version.
 // Extra also keeps the bill and the version; the text itself is the snapshot (the PDF when the page embeds one).
@@ -117,6 +118,7 @@ function addSnapshot(item, doc) {
 
 var TEXT_URL = /^https?:\/\/(?:www\.)?legiscan\.com\/([A-Z]{2})\/text\/([A-Za-z]+\d+)\/id\/(\d+)/;
 var ENACTED_VERSION = /^(?:Enrolled|Chaptered)$/i;
+var SIGNED_CHAPTER = /\bsigned\s+chap\.\s*(\d+)\b/i; // New York's action line
 
 // Bluebook T1 session-law reporters
 var SESSION_LAW_REPORTERS = { AL: 'Ala. Acts', AK: 'Alaska Sess. Laws', AZ: 'Ariz. Sess. Laws', AR: 'Ark. Acts', CA: 'Cal. Stat.', CO: 'Colo. Sess. Laws',
@@ -170,9 +172,10 @@ function readBill(doc, url) {
 		if (a && a.nodeName === 'A' && /\.pdf$/i.test(a.href)) dl = a.href;
 	}
 	var body = squash(text ? text.textContent : ''), approved = new RegExp('Approved by\\s+(?:the\\s+)?Governor\\s+((?:' + MONTHS + ')\\.?\\s+\\d{1,2},\\s+\\d{4})').exec(body.slice(0, 4000)),
-		action = status ? squash(status[3]) : '', ch = /\bChapter\s+(\d+)\b/.exec(action) || /^\s*CHAPTER\s+(\d+)\b/.exec(squash((doc.querySelector('#chap_num_title_chap') || {}).textContent)),
+		action = status ? squash(status[3]) : '', signed = SIGNED_CHAPTER.exec(action), latest = !!active && !active.nextElementSibling, // the version tabs run oldest first
+		ch = /\bChapter\s+(\d+)\b/.exec(action) || /\bchap\.\s*(\d+)\b/i.exec(action) || /^\s*CHAPTER\s+(\d+)\b/.exec(squash((doc.querySelector('#chap_num_title_chap') || {}).textContent)),
 		statutes = /Statutes of\s+(\d{4})/.exec(action);
-	return { state: u[1], bill: u[2], session: t[3], sessionType: t[4], version: version, enacted: ENACTED_VERSION.test(version), title: labelled(doc, 'Bill Title:').replace(/\.$/, ''),
+	return { state: u[1], bill: u[2], session: t[3], sessionType: t[4], version: version, enacted: ENACTED_VERSION.test(version) || (!!signed && latest), title: labelled(doc, 'Bill Title:').replace(/\.$/, ''),
 		statusWord: status ? status[1] : '', statusDate: status ? status[2] : '', action: action, chapter: ch ? ch[1] : '', statutesYear: statutes ? statutes[1] : '',
 		approved: approved ? findDate(approved[1]) : '', versionDate: isoToDate(desc), hasText: body.length > 300, pdf: dl, url: (TEXT_URL.exec(url) ? url.replace(/[?#].*$/, '') : url) };
 }

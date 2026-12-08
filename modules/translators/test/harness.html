@@ -219,7 +219,8 @@ const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]]));
     const fx = async (n, mod) => { const d = await LS.doc(n); if (mod) mod(d); return d; };
     for (const [file, url, want, label] of [
       ['Bill Text_ CA SB942 _ 2023-2024 _ Regular Session _ Chaptered _ LegiScan.html', base + 'CA/text/SB942/id/3021807', { nameOfAct: 'California AI Transparency Act', code: 'Cal. Stat.', codeNumber: '2024', publicLawNumber: 'ch. 291', dateEnacted: 'September 19, 2024' }, 'real LegiScan California chaptered page'],
-      ['Bill Text_ CO SB024 _ 2024 _ Regular Session _ Enrolled _ LegiScan.html', base + 'CO/text/SB024/id/2978272', { nameOfAct: 'Local Lodging Tax Reporting on Sales Return', code: 'Colo. Sess. Laws', codeNumber: '2024', publicLawNumber: 'S.B. 24-024', dateEnacted: 'April 19, 2024' }, 'real LegiScan Colorado enrolled page']]) {
+      ['Bill Text_ CO SB024 _ 2024 _ Regular Session _ Enrolled _ LegiScan.html', base + 'CO/text/SB024/id/2978272', { nameOfAct: 'Local Lodging Tax Reporting on Sales Return', code: 'Colo. Sess. Laws', codeNumber: '2024', publicLawNumber: 'S.B. 24-024', dateEnacted: 'April 19, 2024' }, 'real LegiScan Colorado enrolled page'],
+      ['Bill Text_ NY S08828 _ 2025-2026 _ General Assembly _ Introduced _ LegiScan.html', base + 'NY/text/S08828/id/3303259', { nameOfAct: 'Implements transparency requirements for developers of AI models; requires the establishment of an office for oversite of AI model developer transparency and reporting; makes related provisions', code: 'N.Y. Laws', codeNumber: '2026', publicLawNumber: 'ch. 96', dateEnacted: 'March 27, 2026' }, 'real LegiScan New York signed page']]) {
       const r = await fetch('../test pages/' + encodeURIComponent(file), { cache: 'no-store' });
       if (r.ok) { const rd = new DOMParser().parseFromString(await r.text(), 'text/html'); eq(LS.T.detectWeb(rd, url), 'statute', label + ' detect'); await LS.T.doWeb(rd, url); eq(pick(LS.items.pop(), Object.keys(want)), want, label); }
     }
@@ -248,6 +249,16 @@ const pick = (o, ks) => Object.fromEntries(ks.map(k => [k, o[k]]));
     U = base + 'CA/text/SB1106/id/3300000'; eq(LS.T.detectWeb(d, U), 'statute', 'LegiScan pending detect'); await LS.T.doWeb(d, U); a = LS.items.pop();
     eq(pick(a, ['nameOfAct', 'code', 'codeNumber', 'publicLawNumber', 'dateEnacted']), { nameOfAct: 'Agentic artificial intelligence', code: 'Cal. Stat.', codeNumber: '2026', publicLawNumber: 'S.B. 1106', dateEnacted: 'July 2, 2026' }, 'LegiScan pending bill');
     eq(a.extra.split('\n').slice(1), ['Bill: S.B. 1106', 'Version: Amended', 'Status: Engrossed August 13, 2026: August 13 hearing: Held in committee and under submission.'], 'LegiScan pending bill: version and status in Extra');
+    // New York: no version is labelled enacted; "SIGNED CHAP.96" on the last version makes it the session law
+    const nyURL = base + 'NY/text/S08828/id/3303259';
+    let ny = await fx('legiscan-ny-signed.html'); eq(LS.T.detectWeb(ny, nyURL), 'statute', 'LegiScan NY signed detect'); await LS.T.doWeb(ny, nyURL); a = LS.items.pop();
+    eq(pick(a, ['code', 'codeNumber', 'publicLawNumber', 'session', 'dateEnacted']), { code: 'N.Y. Laws', codeNumber: '2026', publicLawNumber: 'ch. 96', session: '2025-2026 General Assembly', dateEnacted: 'March 27, 2026' }, 'LegiScan NY signed: session law');
+    eq(a.extra.split('\n').slice(1), ['Bill: S. 8828', 'Version: Introduced'], 'LegiScan NY signed: no status, no Codified line');
+    // the same page as if a later version existed
+    ny = await fx('legiscan-ny-signed.html', dd => { dd.querySelector('ul.tabs.primary').insertAdjacentHTML('beforeend', '<li><a href="#"><span class="tab">Amended</span></a></li>'); });
+    await LS.T.doWeb(ny, nyURL); a = LS.items.pop();
+    eq(a.publicLawNumber, 'S. 8828', 'LegiScan NY signed: an earlier version stays a bill');
+    eq(/\nStatus: Passed March 27, 2026: SIGNED CHAP\.96$/.test(a.extra), true, 'LegiScan NY earlier version: status in Extra');
     eq(LS.T.detectWeb(d, base + 'US/text/HB1/id/1'), false, 'LegiScan: federal bills are not handled'); eq(LS.T.detectWeb(d, base + 'CA/drafts/SB1106/2025'), false, 'LegiScan: a drafts list is not a text');
   }
   // Cornell LII
