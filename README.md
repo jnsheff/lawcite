@@ -34,6 +34,7 @@ for an act of the Parliament, `Regulation 2016/679, of the European Parliament a
 - **Styles.** The IndigoBook styles print a regulation's institution, type and number before the Official Journal cite (the
   `juris-eu.int-IndigoTemp` module does the rest). As in the hicite export, the act's date and full name, which rule 21.9(a)(ii)
   makes optional, are not printed. Not checked in a CSL processor; see the notes in the release.
+- **Name first.** The hicite export begins a full citation with the act's name, where it has one: `General Data Protection Regulation, Regulation 2016/679, 2016 O.J. (L 119) 1 (EU)`. The name is a closing parenthetical of the long title, else a title that is already a name, else the Short Title. The CSL styles are not changed.
 - **hicite.** hicite has no reference type for EU acts and lawcite does not patch it. The export writes a `\defcustom` with `customfull`,
   `custominline`, `customshort` and `customshortinline`, and `toacat={statute}`, so the act is listed with the statutes in a Table of
   Authorities. The date and long title are left out (the rule makes them optional); the Short Title is the inline and short-form name. A pin

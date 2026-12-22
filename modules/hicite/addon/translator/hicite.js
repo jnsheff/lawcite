@@ -25,7 +25,7 @@
 		"hicite.permaFormat": "url-archived",
 		"hicite.bbtFormula": "on"
 	},
-	"lastUpdated": "2026-09-29 18:00:00"
+	"lastUpdated": "2026-12-22 12:00:00"
 }
 
 /*
@@ -1250,14 +1250,40 @@ function codifiedDefs(item, key, d) {
 // text is built here from the fields the EUR-Lex translator fills (Regulation Type, Regulatory Body or the two "contributor" institutions,
 // Public Law Number, Publication Date, Code, Series Issue, Pages, Publisher). hicite's own custom type has the table-of-authorities category
 // "other"; toacat puts the act with the statutes.
-//   first cite   Council Directive 90/476, art. 5, 1990 O.J. (L 266) 1 (EC)
-//   Parliament   Directive 2001/18, 2001 O.J. (L 106) 1 (EU)     (a joint act of the Parliament and Council: type and number only)
+//   first cite   Artificial Intelligence Act, Regulation 2024/1689, art. 3, 2024 O.J. (L 2024/1689) 1 (EU)     (the act's name, if it has one)
+//   no name      Council Directive 90/476, art. 5, 1990 O.J. (L 266) 1 (EC)
 //   short cite   Council Directive 90/476, art. 5     (or the Short Title, GDPR, art. 5)
 // The date and long title of the act are left out (rule 21.9 makes them optional); a "hicite-customfull:" line in Extra replaces the text.
+// An item holding only the official long title (as Zotero's own EUR-Lex translator saves it) is read from that title and its ELI address.
+var EU_TITLE = /^\s*(?:(council|commission)\s+)?(?:(?:implementing|delegated)\s+)?(regulation|directive|decision)\s+(?:\((EU|EC|EEC|Euratom)(?:,\s*Euratom)?\)\s+(?:No\.?\s+)?)?(\d+\/\d+)(?:\/(EU|EC|EEC|Euratom))?(?=\s+of\s+(?:the\s+)?(?:european|council|commission|\d))/i;
+function euLongTitle(item) { return pick(item, 'nameOfAct', 'title'); }
+function euFromTitle(item) {
+	var m = EU_TITLE.exec(euLongTitle(item));
+	if (!m || !(m[3] || m[5])) return null;
+	var title = euLongTitle(item), eli = /\/eli\/(?:reg|dir|dec)(?:_[a-z]+)?\/(\d{4})\/\d+\/(\d{4}-\d{2}-\d{2})?/i.exec(pick(item, 'url')) || [];
+	var cap = function (w) { return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : ''; };
+	var pub = eli[2] || pick(item, 'dateEnacted', 'date'), joint = /of\s+the\s+European\s+Parliament\s+and\s+of\s+the\s+Council/i.test(title);
+	var body = m[1] ? cap(m[1]) : (/\bof\s+the\s+(Council|Commission)\b/i.exec(title) || /\b(Commission|Council)\b/.exec(title) || [])[1];
+	var year = (/\b(\d{4})\b/.exec(pub) || [])[1] || eli[1] || '';
+	return {
+		type: cap(m[2]), num: m[4], publisher: m[3] || m[5], body: joint ? '' : body || '', date: pub,
+		// since October 2023 an act has its own issue of the L series, numbered like the act
+		series: (year > '2023' && m[4].indexOf(year + '/') === 0) ? 'L ' + m[4] : ''
+	};
+}
+// The name the act goes by: a closing "(... Act)" of the long title, else a title that already is a name, else the Short Title.
+function euName(item) {
+	var title = euLongTitle(item).replace(/\s*\(Text with [^)]*relevance\)\s*$/i, '');
+	var paren = /\(([^()]*\b(?:Act|Regulation|Directive|Code))\)\s*$/.exec(title);
+	if (paren) return paren[1];
+	if (title && title.length <= 80 && !EU_TITLE.test(title) && !/^\s*(?:on|laying|concerning|amending|establishing|relating)\b/i.test(title)) return title;
+	return pick(item, 'shortTitle');
+}
 function euField(item, name) { return pick(item, name) || String(legalOf(item).ef[name] || '').trim(); }
 function isEUAct(item) {
 	if (item.itemType !== 'regulation' && item.itemType !== 'statute') return false;
 	var lo = legalOf(item), extra = String(item.extra || '');
+	if (euFromTitle(item)) return true;
 	if (/^eu(?:$|[.:~-])/i.test(lo.key) || /^\s*jurisdiction\s*:\s*eu(?:$|[.:~\s-])/im.test(extra)) return !!euField(item, 'publicLawNumber');
 	return /^(?:O\.?J\.?|J\.?O\.?)(?:\s+Spec\.?.*)?$/i.test(euField(item, 'code')) && !!euField(item, 'publicLawNumber') && !!euField(item, 'regulationType');
 }
@@ -1268,22 +1294,27 @@ function euInstitution(name) { // "European Commission", "Council of the Europea
 	return n;
 }
 function euActDef(item, key) {
-	var type = euField(item, 'regulationType') || 'Regulation', num = euField(item, 'publicLawNumber');
+	var t = euFromTitle(item) || {};
+	var type = euField(item, 'regulationType') || t.type || 'Regulation', num = euField(item, 'publicLawNumber') || t.num;
 	var joint = creatorsOf(item, 'contributor').map(function (c) { return euInstitution(c.lastName ? (c.firstName ? c.firstName + ' ' : '') + c.lastName : c.name); }).filter(Boolean);
-	var body = euInstitution(euField(item, 'regulatoryBody'));
+	var body = euInstitution(euField(item, 'regulatoryBody') || t.body);
 	var designation = (joint.length ? '' : body ? body + ' ' : '') + type + ' ' + num; // a joint act of the Parliament and Council: no institution
-	var pub = euField(item, 'publicationDate'), year = (/\b(\d{4})\b/.exec(pub) || [])[1] || '', page = firstPage(euField(item, 'pages')).replace(/^!/, '');
+	var pub = euField(item, 'publicationDate') || t.date || '', year = (/\b(\d{4})\b/.exec(pub) || [])[1] || '', page = firstPage(euField(item, 'pages')).replace(/^!/, '');
 	var oj = [year, euField(item, 'code') || 'O.J.'];
-	if (euField(item, 'seriesIssue')) oj.push('(' + euField(item, 'seriesIssue') + ')');
+	var series = euField(item, 'seriesIssue') || t.series;
+	if (series) oj.push('(' + series + ')');
 	if (page) oj.push(page);
-	var place = euField(item, 'publisher');
+	var place = euField(item, 'publisher') || t.publisher;
 	var cite = (year ? oj.join(' ') : '') + (place ? (year ? ' ' : '') + '(' + place + ')' : '');
+	var number = designation, name = euName(item);
+	if (name) designation = tex(name) + ', ' + tex(designation);
+	else designation = tex(designation);
 	var short = inlineName(item);
 	var d = new Def('custom', key);
-	d.raw('customfull', cite ? tex(designation) + ',\\ifpin{ \\pin,}{} ' + tex(cite) : tex(designation) + '\\ifpin{, \\pin}{}')
-		.raw('custominline', tex(short || designation))
-		.raw('customshort', tex(short || designation) + '\\ifpin{, \\pin}{}')
-		.raw('customshortinline', tex(short || designation))
+	d.raw('customfull', cite ? designation + ',\\ifpin{ \\pin,}{} ' + tex(cite) : designation + '\\ifpin{, \\pin}{}')
+		.raw('custominline', tex(short || number))
+		.raw('customshort', tex(short || number) + '\\ifpin{, \\pin}{}')
+		.raw('customshortinline', tex(short || number))
 		.raw('toacat', 'statute');
 	return d;
 }
