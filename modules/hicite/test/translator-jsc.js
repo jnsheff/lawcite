@@ -10,6 +10,10 @@ function entry(out, key) { var m = new RegExp('\\\\def[a-z]+\\{' + key + '\\}\\{
 function one(pred, settings) { return run(settings, {}, items.filter(pred)); }
 var out = run();
 
+// single and double typographic quotes keep their direction
+var q = run({}, {}, [{ itemType: 'webpage', title: 'The \u2018Breaking\u2019 \u201CNews\u201D and \u201C\u2018Nested\u2019 words\u201D', creators: [], citationKey: 'quotes2026' }]);
+has(q, "`Breaking' ``News''", 'opening single quote is a backquote'); has(q, "``{}`Nested' Words''", 'nested opening quotes are kept apart');
+
 // preprints -> workingpaper
 var e = entry(out, 'vaswani2023');
 has(e, '\\defworkingpaper{vaswani2023}', 'preprint is a workingpaper'); has(e, 'number={1706.03762}', 'number = Archive ID without "arXiv:"'); has(e, 'publisher={arXiv}', 'publisher = repository');

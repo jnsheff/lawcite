@@ -25,7 +25,7 @@
 		"hicite.permaFormat": "url-archived",
 		"hicite.bbtFormula": "on"
 	},
-	"lastUpdated": "2026-12-22 12:00:00"
+	"lastUpdated": "2026-12-22 18:00:00"
 }
 
 /*
@@ -283,7 +283,9 @@ var TEX_LETTERS = { '\u00DF': '{\\ss}', '\u00E6': '{\\ae}', '\u00C6': '{\\AE}', 
 // Typographic punctuation and accented letters to ASCII TeX; pictographs (emoji), which no TeX font
 // has, are dropped.
 function texUnicode(s) {
-	s = s.normalize('NFC').replace(/[\u2018\u2019\u02BC]/g, "'").replace(/\u201C/g, '``').replace(/\u201D/g, "''")
+	// An opening single quote is TeX's backquote; {} keeps it from joining an adjacent double quote.
+	s = s.normalize('NFC').replace(/\u2018(?=\u201C)/g, '`{}').replace(/(\u201C)\u2018/g, '$1{}`').replace(/\u2018/g, '`')
+		.replace(/[\u2019\u02BC]/g, "'").replace(/\u201C/g, '``').replace(/\u201D/g, "''")
 		.replace(/\u2014/g, '---').replace(/[\u2013\u2012]/g, '--').replace(/[\u2010\u2011\u2212]/g, '-')
 		.replace(/\u2026/g, '\\ldots{}').replace(/[\u00A0\u2007\u202F\u200B\uFEFF]/g, ' ')
 		.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF\uFE0F\u200D]/g, '');
